@@ -1,9 +1,10 @@
 #!/bin/bash
 set -e
 
-# --- Check for sudo ---
-if ! sudo -v 2>/dev/null; then
-    echo "Error: This script requires sudo access."
+# --- Require root ---
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Error: This script must be run with sudo."
+    echo "Usage: sudo ./install.sh"
     exit 1
 fi
 

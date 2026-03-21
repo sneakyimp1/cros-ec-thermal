@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Circular housing -->
+  <circle cx="128" cy="128" r="120" fill="#2d2d2d" stroke="#1a1a1a" stroke-width="4"/>
+  <circle cx="128" cy="128" r="112" fill="#3a3a3a" stroke="#4a4a4a" stroke-width="1"/>
+
+  <!-- Fan blades -->
+  <g fill="#6ca0dc" opacity="0.9">
+    <!-- Blade 1 (top) -->
+    <path d="M128,128 Q128,50 80,40 Q60,38 55,60 Q48,90 100,120 Z" />
+    <!-- Blade 2 (top-right) -->
+    <path d="M128,128 Q195,85 215,120 Q225,140 205,155 Q180,170 145,135 Z" />
+    <!-- Blade 3 (bottom-right) -->
+    <path d="M128,128 Q175,195 155,220 Q140,235 120,220 Q100,200 120,155 Z" />
+    <!-- Blade 4 (bottom-left) -->
+    <path d="M128,128 Q55,175 40,140 Q32,118 52,105 Q78,88 115,125 Z" />
+  </g>
+
+  <!-- Highlight on blades -->
+  <g fill="#8fbfee" opacity="0.3">
+    <path d="M128,128 Q128,60 85,45 Q75,42 72,52 Q68,70 105,115 Z" />
+    <path d="M128,128 Q190,90 208,125 Q215,138 200,148 Q180,158 142,132 Z" />
+    <path d="M128,128 Q170,190 152,212 Q142,225 128,215 Q112,200 122,152 Z" />
+    <path d="M128,128 Q60,170 46,142 Q40,126 55,115 Q72,102 118,126 Z" />
+  </g>
+
+  <!-- Center hub -->
+  <circle cx="128" cy="128" r="22" fill="#555" stroke="#444" stroke-width="2"/>
+  <circle cx="128" cy="128" r="14" fill="#666" stroke="#777" stroke-width="1"/>
+  <circle cx="128" cy="128" r="6" fill="#888"/>
+
+  <!-- Screw holes -->
+  <g fill="#222" stroke="#1a1a1a" stroke-width="1">
+    <circle cx="38" cy="38" r="8"/>
+    <circle cx="218" cy="38" r="8"/>
+    <circle cx="38" cy="218" r="8"/>
+    <circle cx="218" cy="218" r="8"/>
+  </g>
+  <g fill="#333">
+    <circle cx="38" cy="38" r="4"/>
+    <circle cx="218" cy="38" r="4"/>
+    <circle cx="38" cy="218" r="4"/>
+    <circle cx="218" cy="218" r="4"/>
+  </g>
+</svg>
