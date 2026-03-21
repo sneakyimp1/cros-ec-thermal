@@ -117,13 +117,12 @@ def get_fan_rpm(index=0):
     out, rc = run_ectool("pwmgetfanrpm")
     if rc != 0:
         return None
+    # Output format: "Fan 0 RPM: 1124"
     for line in out.splitlines():
-        parts = line.split()
-        for part in parts:
+        if "RPM" in line.upper() and ":" in line:
+            after_colon = line.split(":", 1)[1].strip()
             try:
-                val = int(part)
-                if val >= 0:
-                    return val
+                return int(after_colon)
             except ValueError:
                 continue
     return None
