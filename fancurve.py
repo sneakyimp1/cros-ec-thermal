@@ -423,24 +423,46 @@ def run_gui():
     status_var = tk.StringVar(value="")
     update_job = [None]
     canvas_size = [MIN_CANVAS_W, MIN_CANVAS_H]
+    # Fixed aspect ratio: temp range (80) / duty range (100)
+    PLOT_ASPECT = (TEMP_MAX - TEMP_MIN) / (DUTY_MAX - DUTY_MIN)
+
+    def _plot_dims():
+        """Return (w, h, offset_x, offset_y) for aspect-ratio-constrained plot area."""
+        max_w = canvas_size[0] - MARGIN_L - MARGIN_R
+        max_h = canvas_size[1] - MARGIN_T - MARGIN_B
+        if max_w / max_h > PLOT_ASPECT:
+            h = max_h
+            w = h * PLOT_ASPECT
+        else:
+            w = max_w
+            h = w / PLOT_ASPECT
+        ox = (max_w - w) / 2
+        oy = (max_h - h) / 2
+        return w, h, ox, oy
 
     def plot_w():
-        return canvas_size[0] - MARGIN_L - MARGIN_R
+        return _plot_dims()[0]
 
     def plot_h():
-        return canvas_size[1] - MARGIN_T - MARGIN_B
+        return _plot_dims()[1]
+
+    def _plot_left():
+        return MARGIN_L + _plot_dims()[2]
+
+    def _plot_top():
+        return MARGIN_T + _plot_dims()[3]
 
     def temp_to_x(temp):
-        return MARGIN_L + (temp - TEMP_MIN) / (TEMP_MAX - TEMP_MIN) * plot_w()
+        return _plot_left() + (temp - TEMP_MIN) / (TEMP_MAX - TEMP_MIN) * plot_w()
 
     def x_to_temp(x):
-        return TEMP_MIN + (x - MARGIN_L) / plot_w() * (TEMP_MAX - TEMP_MIN)
+        return TEMP_MIN + (x - _plot_left()) / plot_w() * (TEMP_MAX - TEMP_MIN)
 
     def duty_to_y(duty):
-        return MARGIN_T + plot_h() - (duty - DUTY_MIN) / (DUTY_MAX - DUTY_MIN) * plot_h()
+        return _plot_top() + plot_h() - (duty - DUTY_MIN) / (DUTY_MAX - DUTY_MIN) * plot_h()
 
     def y_to_duty(y):
-        return DUTY_MIN + (MARGIN_T + plot_h() - y) / plot_h() * (DUTY_MAX - DUTY_MIN)
+        return DUTY_MIN + (_plot_top() + plot_h() - y) / plot_h() * (DUTY_MAX - DUTY_MIN)
 
     # --- Canvas (resizable) ---
     canvas_frame = tk.Frame(root, bg=BG_COLOR)
@@ -452,31 +474,32 @@ def run_gui():
     def draw_grid():
         canvas.delete("grid")
         pw, ph = plot_w(), plot_h()
+        pl, pt = _plot_left(), _plot_top()
         # Border
-        canvas.create_rectangle(MARGIN_L, MARGIN_T,
-                                MARGIN_L + pw, MARGIN_T + ph,
+        canvas.create_rectangle(pl, pt,
+                                pl + pw, pt + ph,
                                 outline=GRID_COLOR, tags="grid")
         # Vertical grid + temp labels
         for temp in range(TEMP_MIN, TEMP_MAX + 1, 10):
             x = temp_to_x(temp)
-            canvas.create_line(x, MARGIN_T, x, MARGIN_T + ph,
+            canvas.create_line(x, pt, x, pt + ph,
                                fill=GRID_COLOR, tags="grid")
-            canvas.create_text(x, MARGIN_T + ph + 15,
+            canvas.create_text(x, pt + ph + 15,
                                text=f"{temp}°", fill=TEXT_COLOR,
                                font=("sans-serif", 9), tags="grid")
         # Horizontal grid + duty labels
         for duty in range(DUTY_MIN, DUTY_MAX + 1, 25):
             y = duty_to_y(duty)
-            canvas.create_line(MARGIN_L, y, MARGIN_L + pw, y,
+            canvas.create_line(pl, y, pl + pw, y,
                                fill=GRID_COLOR, tags="grid")
-            canvas.create_text(MARGIN_L - 8, y,
+            canvas.create_text(pl - 8, y,
                                text=f"{duty}%", fill=TEXT_COLOR, anchor="e",
                                font=("sans-serif", 9), tags="grid")
         # Axis labels
-        canvas.create_text(MARGIN_L + pw // 2, canvas_size[1] - 5,
+        canvas.create_text(pl + pw // 2, pt + ph + 35,
                            text="Temperature (°C)", fill=TEXT_COLOR,
                            font=("sans-serif", 10), tags="grid")
-        canvas.create_text(12, MARGIN_T + ph // 2,
+        canvas.create_text(12, pt + ph // 2,
                            text="Fan Duty %", fill=TEXT_COLOR, angle=90,
                            font=("sans-serif", 10), tags="grid")
 
@@ -522,14 +545,15 @@ def run_gui():
             ("halt_c",    "#cc4444", "halt"),
         ]
         label_y_offset = 0
+        pt = _plot_top()
         for key, color, label in markers:
             temp_c = s.get(key)
             if temp_c is not None and TEMP_MIN <= temp_c <= TEMP_MAX:
                 x = temp_to_x(temp_c)
-                canvas.create_line(x, MARGIN_T, x, MARGIN_T + plot_h(),
+                canvas.create_line(x, pt, x, pt + plot_h(),
                                    fill=color, width=1, dash=(2, 4),
                                    tags="threshold")
-                canvas.create_text(x + 2, MARGIN_T + 4 + label_y_offset,
+                canvas.create_text(x + 2, pt + 4 + label_y_offset,
                                    text=f"{label} {temp_c}°", anchor="nw",
                                    fill=color, font=("sans-serif", 7),
                                    tags="threshold")
@@ -540,7 +564,8 @@ def run_gui():
         temp = get_temp(cfg["sensor_id"])
         if temp is not None:
             x = temp_to_x(temp)
-            canvas.create_line(x, MARGIN_T, x, MARGIN_T + plot_h(),
+            pt = _plot_top()
+            canvas.create_line(x, pt, x, pt + plot_h(),
                                fill="#ff4444", width=1, dash=(4, 4),
                                tags="current")
             duty = interpolate_duty(curve, temp)
