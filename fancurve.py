@@ -44,16 +44,21 @@ def load_config():
             point["temp"] = int(point["temp"])
             point["duty"] = max(0, min(100, int(point["duty"])))
         curve.sort(key=lambda p: p["temp"])
-        return {
+        result = {
             "sensor_id": int(cfg.get("sensor_id", 0)),
             "poll_interval": max(1, int(cfg.get("poll_interval", 3))),
             "curve": curve,
         }
+        if "window_width" in cfg and "window_height" in cfg:
+            result["window_width"] = int(cfg["window_width"])
+            result["window_height"] = int(cfg["window_height"])
+        return result
     except (FileNotFoundError, json.JSONDecodeError, KeyError, ValueError):
         return dict(DEFAULT_CONFIG)
 
 
-def save_config(sensor_id=None, poll_interval=None, curve=None):
+def save_config(sensor_id=None, poll_interval=None, curve=None,
+                 window_width=None, window_height=None):
     cfg = load_config()
     if sensor_id is not None:
         cfg["sensor_id"] = int(sensor_id)
@@ -61,6 +66,9 @@ def save_config(sensor_id=None, poll_interval=None, curve=None):
         cfg["poll_interval"] = max(1, int(poll_interval))
     if curve is not None:
         cfg["curve"] = sorted(curve, key=lambda p: p["temp"])
+    if window_width is not None and window_height is not None:
+        cfg["window_width"] = int(window_width)
+        cfg["window_height"] = int(window_height)
     os.makedirs(CONFIG_DIR, exist_ok=True)
     with open(CONFIG_FILE, "w") as f:
         json.dump(cfg, f, indent=2)
@@ -410,6 +418,8 @@ def run_gui():
     root.title("Fan Curve")
     root.configure(bg=BG_COLOR)
     root.minsize(620, 580)
+    if "window_width" in cfg and "window_height" in cfg:
+        root.geometry(f"{cfg['window_width']}x{cfg['window_height']}")
 
     try:
         icon_path = os.path.join(_SCRIPT_DIR, "fancurve_icon.png")
@@ -857,6 +867,11 @@ def run_gui():
     update_threshold_display()
     update_job[0] = root.after(cfg["poll_interval"] * 1000, periodic_update)
 
+    def on_close():
+        save_config(window_width=root.winfo_width(), window_height=root.winfo_height())
+        root.destroy()
+
+    root.protocol("WM_DELETE_WINDOW", on_close)
     root.mainloop()
 
 
